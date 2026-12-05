@@ -1,0 +1,7 @@
+{
+  "usdcWethPool": "0x79b30129E878DECE4183ef4CE177E12e4F8e6A6D",
+  "meme": "0xBABb783600B69a9333E18ba42c43Fc2FEa442155",
+  "memePool": "0x02596934807D150c656f90db1ec723894d38778D",
+  "swapAdapter": "0x51E53E7B092c9099e36faE98b7eBb4D71f913467",
+  "swapAdapterConfigured": "true"
+}
