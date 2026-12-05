@@ -9,7 +9,9 @@
     "test:sepolia": "FORK=sepolia hardhat test test/sepolia.test.ts",
     "test:mainnet": "FORK=mainnet hardhat test test/mainnet.test.ts",
     "deploy:rehearse": "FORK=sepolia hardhat run scripts/deploy.ts",
-    "deploy:sepolia": "hardhat run --network sepolia scripts/deploy.ts"
+    "deploy:sepolia": "hardhat run --network sepolia scripts/deploy.ts",
+    "rebalance:rehearse": "FORK=sepolia hardhat run scripts/rebalance.ts",
+    "rebalance:sepolia": "hardhat run --network sepolia scripts/rebalance.ts"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox": "^6.1.2",
