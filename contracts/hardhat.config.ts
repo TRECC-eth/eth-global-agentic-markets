@@ -26,6 +26,8 @@ const config: HardhatUserConfig = {
     },
     ...(process.env.SEPOLIA_RPC_URL ? { sepolia: { url: process.env.SEPOLIA_RPC_URL, accounts } } : {}),
   },
+  etherscan: { apiKey: process.env.ETHERSCAN_API_KEY ?? "" },
+  sourcify: { enabled: false },
   mocha: { timeout: 180_000 },
 };
 
