@@ -7,3 +7,4 @@ contracts/cache/
 contracts/artifacts/
 contracts/typechain-types/
 contracts/deployments/rehearsal.json
+mcp/dist/
