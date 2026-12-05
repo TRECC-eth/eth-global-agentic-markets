@@ -5,7 +5,11 @@
   "license": "MIT",
   "scripts": {
     "build": "hardhat compile",
-    "test": "FORK_SEPOLIA=1 hardhat test"
+    "test": "npm run test:sepolia && npm run test:mainnet",
+    "test:sepolia": "FORK=sepolia hardhat test test/sepolia.test.ts",
+    "test:mainnet": "FORK=mainnet hardhat test test/mainnet.test.ts",
+    "deploy:rehearse": "FORK=sepolia hardhat run scripts/deploy.ts",
+    "deploy:sepolia": "hardhat run --network sepolia scripts/deploy.ts"
   },
   "devDependencies": {
     "@nomicfoundation/hardhat-toolbox": "^6.1.2",

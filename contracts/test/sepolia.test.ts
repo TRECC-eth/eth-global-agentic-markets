@@ -1,38 +1,16 @@
 import { expect } from "chai";
-import { ethers, network } from "hardhat";
+import { ethers } from "hardhat";
 import { loadFixture, time } from "@nomicfoundation/hardhat-toolbox/network-helpers";
 
-import { CHAINLINK_ABI, ERC20_ABI, POSITION_MANAGER_ABI, ROUTER_ABI, SEPOLIA } from "../scripts/lib/sepolia";
+import { ERC20_ABI, POSITION_MANAGER_ABI, ROUTER_ABI, SEPOLIA } from "../scripts/lib/sepolia";
+import { eth, setBalance, usdc, worthOf } from "./helpers";
 import { fullRange, sortTokens, sqrtPriceX96 } from "../scripts/lib/pool-math";
 
-// Runs against a fork of Sepolia (npm test sets FORK_SEPOLIA=1): the real Uniswap v3 contracts and Chainlink feeds.
+// Runs against a fork of Sepolia (npm run test:sepolia): the real Uniswap v3 contracts and Chainlink feeds.
 const { usdc: USDC, weth: WETH } = SEPOLIA.tokens;
 const FEE = 3000;
-const usdc = (n: number) => BigInt(Math.round(n * 1e6));
-const eth = (n: number) => ethers.parseEther(String(n));
-
-/** Gives `who` exactly `amount` of `token` by writing its balance slot (finds the slot by trying the usual ones) */
-async function setBalance(token: string, who: string, amount: bigint) {
-  const erc20 = await ethers.getContractAt(ERC20_ABI, token);
-  for (let slot = 0; slot < 20; slot++) {
-    const key = ethers.keccak256(ethers.AbiCoder.defaultAbiCoder().encode(["address", "uint256"], [who, slot]));
-    const before = await network.provider.send("eth_getStorageAt", [token, key, "latest"]);
-    await network.provider.send("hardhat_setStorageAt", [token, key, ethers.toBeHex(amount, 32)]);
-    if ((await erc20.balanceOf(who)) === amount) return;
-    await network.provider.send("hardhat_setStorageAt", [token, key, before]);
-  }
-  throw new Error(`Could not find the balance slot of ${token}`);
-}
-
-/** WETH worth `amount` of USDC at the Chainlink prices */
-async function wethFor(amount: bigint) {
-  const [, ethPrice] = await (await ethers.getContractAt(CHAINLINK_ABI, SEPOLIA.chainlink.ethUsd)).latestRoundData();
-  const [, usdPrice] = await (await ethers.getContractAt(CHAINLINK_ABI, SEPOLIA.chainlink.usdcUsd)).latestRoundData();
-  return (amount * usdPrice * 10n ** 12n) / ethPrice;
-}
-
 async function deploy() {
-  if (!process.env.FORK_SEPOLIA) throw new Error("These tests need a Sepolia fork: run `npm test` with SEPOLIA_RPC_URL set.");
+  if (process.env.FORK !== "sepolia") throw new Error("These tests need a Sepolia fork: run `npm run test:sepolia` with SEPOLIA_RPC_URL set.");
   const [owner, account, stranger] = await ethers.getSigners();
 
   const adapter = await (await ethers.getContractFactory("TRECCSwapAdapter")).deploy(SEPOLIA.uniswap.swapRouter02, owner.address);
@@ -44,7 +22,7 @@ async function deploy() {
   await adapter.setMaxAmountIn(WETH, eth(1));
 
   // A tUSDC/WETH pool at the Chainlink price, with full-range liquidity
-  const [t0, t1, a0, a1] = sortTokens(USDC, WETH, usdc(200_000), await wethFor(usdc(200_000)));
+  const [t0, t1, a0, a1] = sortTokens(USDC, WETH, usdc(200_000), await worthOf(usdc(200_000), SEPOLIA.chainlink.usdcUsd, SEPOLIA.chainlink.ethUsd));
   await setBalance(t0, owner.address, a0);
   await setBalance(t1, owner.address, a1);
   const positions = await ethers.getContractAt(POSITION_MANAGER_ABI, SEPOLIA.uniswap.positionManager);
