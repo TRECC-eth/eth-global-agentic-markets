@@ -11,7 +11,9 @@ const amount = z.union([z.number().positive(), z.literal("all")]);
 const INSTRUCTIONS = `You are connected to a TRECC agent account on Ethereum Sepolia (testnet): an on-chain account with
 USDC credit that you can put to work. Start with \`account\` and \`limits\`. Every action is checked by TRECC's guardrails
 before anything is signed, and again on-chain. A blocked action costs nothing and tells you why: read the reason and
-adjust, don't retry the same thing. The credit must be repaid, so \`result\` (value minus what is owed) is the score.`;
+adjust, don't retry the same thing. Before buying any token other than USDC or WETH, run \`check_token\`: TRECC inspects it
+on-chain (contract, Chainlink price, Uniswap liquidity) and says whether borrowed money may go into it. The credit must be
+repaid, so \`result\` (value minus what is owed) is the score.`;
 
 const text = (value: unknown) => ({ content: [{ type: "text" as const, text: typeof value === "string" ? value : JSON.stringify(value, null, 2) }] });
 
@@ -63,10 +65,21 @@ export function createServer(client: ConnectClient): McpServer {
   );
 
   server.registerTool(
+    "check_token",
+    {
+      title: "Token risk check",
+      description: "Ask TRECC to inspect a token live on-chain before any money goes into it: is it a real ERC-20 (and can its owner change it), does it have a live Chainlink price, and is there enough USDC liquidity on Uniswap to sell it back. Returns a tier and whether the account may buy it with its credit. Takes a name (weth, link, meme) or a contract address.",
+      inputSchema: { token: z.string().min(1).max(42).describe("Token name or contract address") },
+      annotations: { readOnlyHint: true, openWorldHint: true },
+    },
+    ({ token }) => read(() => client.checkToken(token)),
+  );
+
+  server.registerTool(
     "swap",
     {
       title: "Swap on Uniswap",
-      description: "Swap on Uniswap v3: sell `amount` of one approved token for another (USDC to WETH, or WETH to USDC). The price must be within 2% of Chainlink's, the output always comes back to this account, and there are per-swap and per-day limits (see `limits`). Tokens that aren't approved, like meme coins, are refused.",
+      description: "Swap on Uniswap v3: sell `amount` of one approved token for another (USDC to WETH, or WETH to USDC). The price must be within 2% of Chainlink's, the output always comes back to this account, and there are per-swap and per-day limits (see `limits`). Any other token is put through TRECC's token risk check first and refused if it fails (see `check_token`).",
       inputSchema: { from: z.string().describe("Token to sell, e.g. usdc"), to: z.string().describe("Token to buy, e.g. weth"), amount: amount.describe('How much of `from` to sell, or "all"') },
       annotations: { destructiveHint: false, openWorldHint: true },
     },

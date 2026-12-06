@@ -26,7 +26,7 @@ const account = { usdc: { idle: 480 }, tokens: { weth: { amount: 0.0148 } } };
 test("the agent sees the TRECC tools", async () => {
   const { client } = await connect(() => ({ json: {} }));
   const { tools } = await client.listTools();
-  assert.deepEqual(tools.map((t) => t.name).sort(), ["account", "exit", "limits", "move", "supply", "swap", "withdraw"]);
+  assert.deepEqual(tools.map((t) => t.name).sort(), ["account", "check_token", "exit", "limits", "move", "supply", "swap", "withdraw"]);
   assert.match(client.getInstructions(), /guardrails/);
 });
 
@@ -50,4 +50,13 @@ test("an invalid key or an unreachable TRECC is reported as an error", async () 
   const res = await client.callTool({ name: "account", arguments: {} });
   assert.equal(res.isError, true);
   assert.match(res.content[0].text, /invalid Connect key/);
+});
+
+test("check_token asks TRECC's risk check about the token and shows what it found", async () => {
+  const report = { token: "link", tier: "illiquid", allowed: false, verdict: "Blocked: LINK has a trusted price but not enough liquidity to sell it back." };
+  const { client, calls } = await connect(() => ({ json: report }));
+  const res = await client.callTool({ name: "check_token", arguments: { token: "link" } });
+  assert.deepEqual(calls[0].url, "http://trecc.test/api/connect/tokens/link");
+  assert.equal(calls[0].method, "GET");
+  assert.match(res.content[0].text, /"tier": "illiquid"/);
 });

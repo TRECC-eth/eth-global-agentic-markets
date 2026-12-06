@@ -32,6 +32,11 @@ export class ConnectClient {
     return this.request("GET", "/limits");
   }
 
+  /** TRECC's token risk check: what it finds on-chain about a token (a name like "link", or an address) */
+  checkToken(token: string): Promise<unknown> {
+    return this.request("GET", `/tokens/${encodeURIComponent(token)}`);
+  }
+
   act(action: Action): Promise<ActionResult> {
     return this.request("POST", "/actions", action) as Promise<ActionResult>;
   }
