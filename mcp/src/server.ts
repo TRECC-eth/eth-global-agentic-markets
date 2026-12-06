@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { z } from "zod";
 import { Action, ConnectClient, ConnectError } from "./client.js";
@@ -15,10 +16,20 @@ adjust, don't retry the same thing. Before buying any token other than USDC or W
 on-chain (contract, Chainlink price, Uniswap liquidity) and says whether borrowed money may go into it. The credit must be
 repaid, so \`result\` (value minus what is owed) is the score.`;
 
+// TRECC's logo, shown by MCP clients next to the connector's name
+const icon = (() => {
+  try {
+    const png = readFileSync(new URL("../assets/trecc.png", import.meta.url)).toString("base64");
+    return [{ src: `data:image/png;base64,${png}`, mimeType: "image/png", sizes: ["128x128"] }];
+  } catch {
+    return undefined;
+  }
+})();
+
 const text = (value: unknown) => ({ content: [{ type: "text" as const, text: typeof value === "string" ? value : JSON.stringify(value, null, 2) }] });
 
 export function createServer(client: ConnectClient): McpServer {
-  const server = new McpServer({ name: "trecc-connect", version: "0.1.0" }, { instructions: INSTRUCTIONS });
+  const server = new McpServer({ name: "trecc-connect", title: "TRECC", version: "0.1.0", icons: icon }, { instructions: INSTRUCTIONS });
 
   const run = async (action: Action) => {
     try {
